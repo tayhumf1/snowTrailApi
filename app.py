@@ -1,15 +1,38 @@
-from fastapi import FastAPI, Query
-import csv
 import math
+from typing import Optional
 
-app = FastAPI()
+from fastapi import FastAPI, HTTPException, Query
 
-# Load trails from CSV
-trails = []
-with open("snoqualmie_all_trails.csv", "r") as f:
-    reader = csv.DictReader(f)
-    for row in reader:
-        trails.append(row)
+from catalog import Match, Role, Trail, build_catalog, nearby, read_rows, read_tile
+
+app = FastAPI(title="SnowTrail API", version="1.0.0")
+trails = read_rows()
+catalog = build_catalog(trails, read_tile())
+
+
+@app.get("/v1/trails")
+def list_trails() -> list[Trail]:
+    """Offline catalog including unresolved segments. Samples follow CSV order."""
+    return list(catalog.values())
+
+
+@app.get("/v1/trails/{trail_id}")
+def get_trail(trail_id: str) -> Trail:
+    if trail_id not in catalog:
+        raise HTTPException(status_code=404, detail="Trail not found")
+    return catalog[trail_id]
+
+
+@app.get("/v1/endpoints/nearby")
+def nearby_endpoints(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    radius_m: float = Query(40, gt=0, le=2000),
+    role: Optional[Role] = None,
+) -> list[Match]:
+    """All candidate trail endpoints within the radius, nearest first. No motion inference."""
+    return nearby(catalog.values(), lat, lon, radius_m, role)
+
 
 def haversine(lat1, lon1, lat2, lon2):
     R = 6371  # Earth radius in km
