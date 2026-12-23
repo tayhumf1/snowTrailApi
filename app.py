@@ -3,6 +3,7 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
 
+from resorts import INFO, RESORTS, SNAPSHOT, candidates, summaries
 from catalog import Match, Role, Trail, build_catalog, nearby, read_rows, read_tile
 
 app = FastAPI(title="SnowTrail API", version="1.0.0")
@@ -62,3 +63,40 @@ def closest_trail(lat: float = Query(...), lon: float = Query(...)):
         "End": [closest["End Lat"], closest["End Lon"]],
         "Distance_km": round(min_dist, 3)
     }
+
+
+def resort_by_id(resort_id: str):
+    if resort_id not in RESORTS:
+        raise HTTPException(404, detail="Resort not found")
+    return RESORTS[resort_id]
+
+
+@app.get("/v2/resorts")
+def list_resorts():
+    """Downloadable resort IDs and segment counts."""
+    return {**INFO, "resorts": summaries()}
+
+
+@app.get("/v2/resorts/{resort_id}/map")
+def resort_map(resort_id: str):
+    """Offline map. Coordinate arrays use [longitude, latitude, elevation_m]."""
+    return {**INFO, **resort_by_id(resort_id)}
+
+
+@app.get("/v2/resorts/{resort_id}/endpoints/nearby")
+def resort_endpoints(
+    resort_id: str,
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    radius_m: float = Query(40, gt=0, le=2000),
+    role: Optional[Role] = None,
+):
+    """Candidates only. Segment boundaries can occur during a descent."""
+    hits = candidates(resort_by_id(resort_id), lat, lon, radius_m, role)
+    return {**INFO, "matches": hits}
+
+
+@app.get("/v2/resorts/snoqualmie/comparison")
+def snoqualmie_comparison():
+    """Legacy samples compared with imported line geometry."""
+    return {**INFO, **SNAPSHOT["comparison"]}

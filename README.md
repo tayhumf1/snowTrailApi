@@ -52,3 +52,8 @@ Terrain estimates use the nearest grid sample. The higher endpoint is labeled to
 Elevation data from [Mapzen Terrain Tiles](https://www.mapzen.com/blog/terrain-tile-service/), via AWS Open Data. See [source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) for downstream display. Trail samples come from the existing repository.
 
 Run the dependency-free checks with `python -m unittest -v test_catalog`. HTTP tests use a fixed map-only catalog. After fetching terrain, inspect the printed source counts and confirm results against known runs.
+
+
+## Washington expansion
+
+See [WASHINGTON.md](WASHINGTON.md) for the separate /v2 offline maps, lift data, nearby lookup, source credits, import instructions and Snoqualmie comparison.
