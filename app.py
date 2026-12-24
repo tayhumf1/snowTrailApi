@@ -3,6 +3,7 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
 
+from detector import Detection, DetectionRequest, detect
 from resorts import INFO, RESORTS, SNAPSHOT, candidates, summaries
 from catalog import Match, Role, Trail, build_catalog, nearby, read_rows, read_tile
 
@@ -100,3 +101,12 @@ def resort_endpoints(
 def snoqualmie_comparison():
     """Legacy samples compared with imported line geometry."""
     return {**INFO, **SNAPSHOT["comparison"]}
+
+
+@app.post("/v2/detect-run", response_model=Detection)
+def detect_run(request: DetectionRequest):
+    """Return a recording recommendation. Echo context on the next request.
+
+    Send fresh, time-ordered fixes. No session or location data is saved by this handler.
+    """
+    return detect(request, resort_by_id(request.resort_id))
